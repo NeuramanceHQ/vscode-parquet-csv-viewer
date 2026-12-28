@@ -1,0 +1,99 @@
+{
+  "name": "neuramance-table-viewer",
+  "displayName": "Zero-Login Parquet, CSV, TSV, JSONL & XLSX Table Viewer",
+  "description": "Instant, zero-login, zero-nag local viewer for Apache Parquet, CSV, TSV, JSONL, and XLSX files in VS Code & Cursor — with column stats, instant filter expressions, schema inspection, and 1-click CSV/JSONL/Markdown export.",
+  "version": "1.0.0",
+  "publisher": "neuramance",
+  "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://verify.neuramance.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NeuramanceHQ/vscode-parquet-csv-viewer"
+  },
+  "bugs": {
+    "url": "https://github.com/NeuramanceHQ/vscode-parquet-csv-viewer/issues"
+  },
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Data Science",
+    "Visualization",
+    "Formatters"
+  ],
+  "keywords": [
+    "parquet",
+    "csv",
+    "tsv",
+    "xlsx",
+    "excel",
+    "jsonl",
+    "ndjson",
+    "table-viewer",
+    "data-viewer",
+    "offline",
+    "zero-login"
+  ],
+  "activationEvents": [
+    "onCustomEditor:neuramanceTableViewer.grid",
+    "onCommand:neuramanceTableViewer.openTable",
+    "onCommand:neuramanceTableViewer.exportCsv",
+    "onCommand:neuramanceTableViewer.exportJsonl"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "neuramanceTableViewer.grid",
+        "displayName": "Neuramance Table Viewer",
+        "selector": [
+          { "filenamePattern": "*.parquet" },
+          { "filenamePattern": "*.csv" },
+          { "filenamePattern": "*.tsv" },
+          { "filenamePattern": "*.jsonl" },
+          { "filenamePattern": "*.ndjson" },
+          { "filenamePattern": "*.xlsx" }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "neuramanceTableViewer.openTable",
+        "title": "Neuramance Table: Open Active File in Grid Viewer"
+      },
+      {
+        "command": "neuramanceTableViewer.exportCsv",
+        "title": "Neuramance Table: Export Active Table to CSV"
+      },
+      {
+        "command": "neuramanceTableViewer.exportJsonl",
+        "title": "Neuramance Table: Export Active Table to JSONL"
+      }
+    ],
+    "configuration": {
+      "title": "Neuramance Table Viewer",
+      "properties": {
+        "neuramanceTableViewer.maxPreviewRows": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 50,
+          "maximum": 50000,
+          "description": "Maximum rows loaded into the interactive grid preview."
+        },
+        "neuramanceTableViewer.defaultPageSize": {
+          "type": "number",
+          "default": 100,
+          "minimum": 25,
+          "maximum": 1000,
+          "description": "Rows displayed per page in the grid viewer."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/test_viewer.mjs",
+    "package": "python3 scripts/build_vsix.py"
+  }
+}
