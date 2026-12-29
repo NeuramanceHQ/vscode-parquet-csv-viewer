@@ -19,3 +19,10 @@ Fast, 100% local tabular data viewer for **VS Code, Cursor, Windsurf, and VSCodi
 
 ## Optional Compliance & Bulk Data Verification
 Need deterministic compliance verification (GAAP, HHS OIG LEIE, OFAC/BIS CSV roster screening, or ADA Title II PDF/UA)? Visit **[verify.neuramance.com](https://verify.neuramance.com/#pricing)** or unlock the optional **[$19 Instant Pass](https://buy.stripe.com/fZueVcgVJ0R78ms6SIeUU0h)**.
+
+## Instant Pro Pass & Live Playground
+
+- **Live Browser Wasm64 Playground (Free, Zero Login):** [verify.neuramance.com/#wasm-playground](https://verify.neuramance.com/#wasm-playground)
+- **$19 One-Time 30-Day Instant Pass (Whop — 53 Payment Methods):** [whop.com/checkout/plan_AwLozgtWnebAj](https://whop.com/checkout/plan_AwLozgtWnebAj)
+- **$19 Instant Pass (Stripe):** [buy.stripe.com/fZueVcgVJ0R78ms6SIeUU0h](https://buy.stripe.com/fZueVcgVJ0R78ms6SIeUU0h)
+- **All Neuramance Trading, Compliance & Developer Tools (Whop):** [whop.com/neuramance/](https://whop.com/neuramance/)
