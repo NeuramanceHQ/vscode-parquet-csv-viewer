@@ -2,6 +2,8 @@
 
 Fast, 100% local tabular data viewer for **VS Code, Cursor, Windsurf, and VSCodium** — built with **zero login screens, zero nag banners, zero telemetry, and zero npm runtime dependencies**.
 
+Powered by bundled **`0`-import `%default total` Idris 2 Wasm64 formal kernels** (`wasm/table_audit_kernel.wasm`, `30,896 B` + `wasm/entitlement_kernel.wasm`, `34,092 B`, compiled with `idris-llvm 0f9835ed`).
+
 ## Supported Formats
 
 | Format | Capabilities |
@@ -11,19 +13,30 @@ Fast, 100% local tabular data viewer for **VS Code, Cursor, Windsurf, and VSCodi
 | **JSONL / NDJSON (`.jsonl`, `.ndjson`)** | Streaming line-delimited JSON parser with automatic column union and nested object serialization |
 | **Excel (`.xlsx`)** | Native zero-dep ZIP/XML workbook parser reading sheet names, shared strings, numbers, dates, and cells |
 
-## Features
-- **Instant Local Filtering:** Filter rows by substring or column expressions (`price > 25`, `status == "paid"`, `score >= 90`, `name ~= "acme"`).
-- **Column Profiling:** Instant per-column non-null count, null %, distinct count, inferred type, and numeric min/max/mean.
-- **1-Click Export:** Export filtered views directly to CSV, JSONL, or GitHub-flavored Markdown tables.
-- **Strict Security:** Zero network calls on file open, strict Webview Content Security Policy (`default-src 'none'`), and zero `innerHTML` template injection.
-- **Air-Gapped 0-Import Wasm64 Table Audit Kernel:** Bundles a `%default total` QTT `0`-erased Idris 2 / LLVM Wasm64 kernel (`wasm/table_audit_kernel.wasm`, `0` host imports) verifying PII/secret-key hygiene (SSN, EIN, Luhn-validated cards, AWS/Bearer/JWT keys), exact cross-multiplied null-density & schema-type invariants, and exact-cent integer financial column balance (`Debit = Credit` & `Assets = Liabilities + Equity`) directly inside the `Audit (Wasm64)` tab.
+## Free Forever vs Pro Unlock
 
-## Optional Compliance & Bulk Data Verification
-Need deterministic compliance verification (GAAP, HHS OIG LEIE, OFAC/BIS CSV roster screening, or ADA Title II PDF/UA)? Visit **[verify.neuramance.com](https://verify.neuramance.com/#pricing)** or unlock the optional **[$19 Instant Pass](https://buy.stripe.com/fZueVcgVJ0R78ms6SIeUU0h)**.
+| Feature | Free Core (Zero Login) | Pro / All-Access Pass ($19) |
+|---|---|---|
+| Instant local viewer for Parquet, CSV, TSV, JSONL & XLSX | Included | Included |
+| Column profiling, sorting, expression filtering & CSV/JSONL/Markdown export | Included | Included |
+| Air-gapped `0`-import Wasm64 PII, secret-key & exact-cent GAAP balance audit | Included | Included |
+| **Large-File SQL-Like Transform** (`SELECT ... WHERE ... ORDER BY ... LIMIT`) up to 250k rows | — | **Included** |
+| **1-Click PII-Redacted & Deduplicated Clean Export** with SHA-256 receipt | — | **Included** |
+| **Multi-Table Schema, Row & Financial Balance Diff** (Markdown report export) | — | **Included** |
+| **1 Key Unlocks All 5 Neuramance Extensions + 9 Live APIs/MCP Servers** | — | **Included** |
 
-## Free Pass & $19 9-in-1 Unified All-Access Pass
+All core viewing, filtering, profiling, Wasm64 auditing, and exporting workflows remain 100% free forever with zero telemetry and zero network calls on file open.
 
+## Instant Pro Activation (Zero Account Required)
+
+1. Get an instant key via **[$19 30-Day All-Access Pass (Stripe, One-Time)](https://verify.neuramance.com/go/pass)**, **[$19 All-Access Pass (Whop)](https://verify.neuramance.com/go/all-access)**, **[$49/mo Pro](https://verify.neuramance.com/go/pro)**, or **[$199/mo Team](https://verify.neuramance.com/go/team)**.
+2. Run **`Neuramance Table: Activate Pro License Key`** from the Command Palette and paste your `nv_live_...`, `nm_...`, `mem_...`, offline `nm1....`, or Stripe `cs_live_...` session ID.
+3. Entitlement verification runs 100% locally inside `wasm/entitlement_kernel.wasm` (`0` host imports, `%default total` Idris 2 proof-erased).
+
+## Pricing & Ecosystem
+
+- **$19 30-Day All-Access Pass (Stripe, One-Time):** [verify.neuramance.com/go/pass](https://verify.neuramance.com/go/pass)
+- **$19 30-Day All-Access Pass (Whop):** [verify.neuramance.com/go/all-access](https://verify.neuramance.com/go/all-access)
+- **$49/mo Pro Plan:** [verify.neuramance.com/go/pro](https://verify.neuramance.com/go/pro)
+- **$199/mo Team Plan:** [verify.neuramance.com/go/team](https://verify.neuramance.com/go/team)
 - **Live Browser Wasm64 Playground (Free, Zero Login):** [verify.neuramance.com/#wasm-playground](https://verify.neuramance.com/#wasm-playground)
-- **$0 Free Pass (Instant Keyless/API Onboarding):** [edgetape.neuramance.com/go/free](https://edgetape.neuramance.com/go/free)
-- **$19 9-in-1 Unified All-Access 30-Day Pass (One-Time, Zero Auto-Renewal — 1 Key Unlocks All 9 Live APIs & MCP Servers):** [verify.neuramance.com/go/all-access](https://verify.neuramance.com/go/all-access) (`EdgeTape`, `FilingPulse`, `InsiderTape`, `Verify`, `AccessTag`, `TaxPacket`, `E-Rate`, `BuildoutPulse`, `DirectATS`)
-- **All Neuramance Trading, Compliance & Developer Tools (50% Affiliate Program on Whop):** [whop.com/neuramance/](https://whop.com/neuramance/)

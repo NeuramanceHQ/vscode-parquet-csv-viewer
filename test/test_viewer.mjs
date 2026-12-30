@@ -9,12 +9,16 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
 import extensionMod from '../src/extension.js';
+import entitlementMod from '../src/entitlement.js';
 import parquetMod from '../src/parquet_parser.js';
+import proTransformMod from '../src/pro_transform.js';
 import tabularMod from '../src/tabular_parsers.js';
 import wasmMod from '../src/wasm_kernel.js';
 import webviewMod from '../src/webview_html.js';
 
 const { loadTableFile, ALLOWED_EXTERNAL_URLS } = extensionMod;
+const { EntitlementWasmKernel, evaluateProAccess, createOfflineLicenseToken } = entitlementMod;
+const { runSqlLikeTransform, diffTables, formatDiffMarkdown } = proTransformMod;
 const { parseParquetBuffer } = parquetMod;
 const {
   DEFAULT_WASM_PATH,
@@ -472,12 +476,16 @@ test('packages deterministic byte-identical OPC .vsix with zero deps and zero co
     env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
   }));
   assert.equal(run1.sha256, run2.sha256);
-  assert.equal(run1.entry_count, 13);
+  assert.equal(run1.entry_count, 16);
+  assert.ok(run1.vsix_path.endsWith('neuramance-table-viewer-1.1.0.vsix'));
   assert.ok(run1.entries.includes('[Content_Types].xml'));
   assert.ok(run1.entries.includes('extension.vsixmanifest'));
   assert.ok(run1.entries.includes('extension/src/parquet_parser.js'));
   assert.ok(run1.entries.includes('extension/src/wasm_kernel.js'));
+  assert.ok(run1.entries.includes('extension/src/entitlement.js'));
+  assert.ok(run1.entries.includes('extension/src/pro_transform.js'));
   assert.ok(run1.entries.includes('extension/wasm/table_audit_kernel.wasm'));
+  assert.ok(run1.entries.includes('extension/wasm/entitlement_kernel.wasm'));
   assert.ok(!run1.entries.some((e) => e.includes('test/') || e.includes('scripts/')));
 
   const vsixBuf = fs.readFileSync(run1.vsix_path);
@@ -581,4 +589,50 @@ test('detects PII (SSN, EIN, Luhn card), secret keys, schema type mismatches, an
   assert.equal(unbalancedBs.balance.status, 'BALANCE_SHEET_IMBALANCE');
   assert.equal(unbalancedBs.balance.balanced, false);
   assert.equal(unbalancedBs.balance.bs_diff_cents, 100);
+});
+
+test('Wasm64 entitlement kernel and Pro SQL-like PII-redacted transform + multi-table diff work deterministically', () => {
+  const ek = new EntitlementWasmKernel();
+  assert.equal(ek.sha256, 'fe75bbd74cd5b46e99ad92da2f6a7f2ee3ae1c306c61ae9904ffaa029c6b5cb9');
+  assert.equal(ek.importCount, 0);
+  assert.ok(ek.idrcSectionBytes > 0);
+
+  const live = evaluateProAccess('nv_live_0123456789abcdef', { serviceCode: 1 });
+  assert.equal(live.active, true);
+  assert.equal(live.tier, 'pro');
+
+  const offlineTok = createOfflineLicenseToken({ svc: 0, tier: 2, exp: 2500000000, rev: 0, sub: 'pass-test' });
+  const tokRes = evaluateProAccess(offlineTok, { serviceCode: 1 });
+  assert.equal(tokRes.active, true);
+  assert.equal(tokRes.tier, 'pro');
+
+  const cols = ['id', 'owner', 'tax_id', 'amount'];
+  const rows = [
+    ['1', 'Alice', '123-45-6789', '250.00'],
+    ['2', 'Bob', '12-3456789', '50.00'],
+    ['1', 'Alice', '123-45-6789', '250.00'],
+    ['3', 'Cara', 'clean', '400.00'],
+  ];
+  const xform = runSqlLikeTransform(
+    cols,
+    rows,
+    'SELECT id, owner, tax_id, amount WHERE amount >= 200 ORDER BY amount DESC LIMIT 5',
+    { redactPii: true, dedupe: true }
+  );
+  assert.equal(xform.rowCount, 2);
+  assert.equal(xform.rows[0][1], 'Cara');
+  assert.equal(xform.rows[1][2], '[REDACTED_SSN]');
+  assert.equal(xform.audit.quality.verdict, 'PASS');
+  assert.match(xform.receiptSha256, /^[0-9a-f]{64}$/);
+
+  const baseTbl = { fileName: 'v1.csv', columns: ['id', 'amount'], rows: [['1', '100'], ['2', '200']] };
+  const headTbl = { fileName: 'v2.csv', columns: ['id', 'amount', 'currency'], rows: [['1', '150', 'USD'], ['3', '300', 'USD']] };
+  const diff = diffTables(baseTbl, headTbl);
+  assert.deepEqual(diff.summary.addedColumns, ['currency']);
+  assert.equal(diff.summary.addedRowCount, 1);
+  assert.equal(diff.summary.removedRowCount, 1);
+  assert.equal(diff.summary.modifiedRowCount, 1);
+  const md = formatDiffMarkdown(diff, live);
+  assert.match(md, /Neuramance Table Viewer Pro/);
+  assert.match(md, /150/);
 });

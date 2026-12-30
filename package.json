@@ -1,8 +1,8 @@
 {
   "name": "neuramance-table-viewer",
   "displayName": "Zero-Login Parquet, CSV, TSV, JSONL & XLSX Table Viewer",
-  "description": "Instant, zero-login, zero-nag local viewer for Apache Parquet, CSV, TSV, JSONL, and XLSX files in VS Code & Cursor — with a mathematically air-gapped 0-import Idris2/LLVM Wasm64 PII/secret, schema-invariant & exact-cent financial balance auditor, column stats, instant filter expressions, and 1-click exports.",
-  "version": "1.0.0",
+  "description": "Instant, zero-login, zero-nag local viewer for Apache Parquet, CSV, TSV, JSONL, and XLSX files in VS Code & Cursor — with a mathematically air-gapped 0-import Idris2/LLVM Wasm64 PII/secret, schema-invariant & exact-cent financial balance auditor, plus Pro large-file SQL transform, PII redaction, and multi-table diff export.",
+  "version": "1.1.0",
   "publisher": "neuramance",
   "license": "MIT",
   "icon": "icon.png",
@@ -30,6 +30,9 @@
     "excel",
     "jsonl",
     "ndjson",
+    "sql-filter",
+    "table-diff",
+    "pii-redaction",
     "table-viewer",
     "data-viewer",
     "offline",
@@ -41,7 +44,10 @@
     "onCustomEditor:neuramanceTableViewer.grid",
     "onCommand:neuramanceTableViewer.openTable",
     "onCommand:neuramanceTableViewer.exportCsv",
-    "onCommand:neuramanceTableViewer.exportJsonl"
+    "onCommand:neuramanceTableViewer.exportJsonl",
+    "onCommand:neuramanceTableViewer.sqlTransformAndDiff",
+    "onCommand:neuramanceTableViewer.activateLicense",
+    "onCommand:neuramanceTableViewer.openUpgrade"
   ],
   "main": "./src/extension.js",
   "contributes": {
@@ -72,6 +78,18 @@
       {
         "command": "neuramanceTableViewer.exportJsonl",
         "title": "Neuramance Table: Export Active Table to JSONL"
+      },
+      {
+        "command": "neuramanceTableViewer.sqlTransformAndDiff",
+        "title": "Neuramance Table Pro: SQL Filter, PII-Redact Transform & Multi-Table Diff"
+      },
+      {
+        "command": "neuramanceTableViewer.activateLicense",
+        "title": "Neuramance Table: Activate Pro License (Offline Wasm64)"
+      },
+      {
+        "command": "neuramanceTableViewer.openUpgrade",
+        "title": "Neuramance Table: Upgrade to Pro / All-Access Pass ($19)"
       }
     ],
     "configuration": {
@@ -82,7 +100,7 @@
           "default": 5000,
           "minimum": 50,
           "maximum": 50000,
-          "description": "Maximum rows loaded into the interactive grid preview."
+          "description": "Maximum rows loaded into the interactive grid preview on Free tier (Pro unlocks up to 250,000 rows)."
         },
         "neuramanceTableViewer.defaultPageSize": {
           "type": "number",
@@ -90,6 +108,11 @@
           "minimum": 25,
           "maximum": 1000,
           "description": "Rows displayed per page in the grid viewer."
+        },
+        "neuramanceTableViewer.licenseKey": {
+          "type": "string",
+          "default": "",
+          "description": "Optional Neuramance Pro / All-Access license key (or use Activate Pro License for SecretStorage)."
         }
       }
     }

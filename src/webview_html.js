@@ -63,6 +63,7 @@ function buildWebviewHtml(fileName, payload) {
     <button id="exportCsvBtn">Export CSV</button>
     <button class="sec" id="exportJsonlBtn">Export JSONL</button>
     <button class="sec" id="exportMdBtn">Copy Markdown</button>
+    <button class="sec" id="proActionBtn">SQL / Diff (Pro)</button>
   </div>
   <div class="tabs">
     <button class="sec" id="tabData">Data Grid</button>
@@ -74,7 +75,7 @@ function buildWebviewHtml(fileName, payload) {
   <div class="wrap" id="stage"></div>
   <div class="foot">
     <span>Zero-login local viewer · 0 network calls on file open</span>
-    <a href="#" id="proLink">Verify bulk CSVs &amp; compliance receipts (Neuramance Verify)</a>
+    <span><a href="#" id="activateLink">Activate Pro Key</a> · <a href="#" id="proLink">Unlock Pro SQL Transform &amp; Multi-Table Diff ($19 Pass)</a></span>
   </div>
 <script nonce="${nonce}">
 (function () {
@@ -238,7 +239,9 @@ function buildWebviewHtml(fileName, payload) {
   document.getElementById('exportCsvBtn').addEventListener('click', () => vscode && vscode.postMessage({ type: 'export', format: 'csv', filter: filterInput.value }));
   document.getElementById('exportJsonlBtn').addEventListener('click', () => vscode && vscode.postMessage({ type: 'export', format: 'jsonl', filter: filterInput.value }));
   document.getElementById('exportMdBtn').addEventListener('click', () => vscode && vscode.postMessage({ type: 'export', format: 'markdown', filter: filterInput.value }));
-  document.getElementById('proLink').addEventListener('click', (e) => { e.preventDefault(); vscode && vscode.postMessage({ type: 'openExternal', url: 'https://verify.neuramance.com/#pricing' }); });
+  document.getElementById('proActionBtn').addEventListener('click', () => vscode && vscode.postMessage({ type: 'proAction' }));
+  document.getElementById('activateLink').addEventListener('click', (e) => { e.preventDefault(); vscode && vscode.postMessage({ type: 'activateLicense' }); });
+  document.getElementById('proLink').addEventListener('click', (e) => { e.preventDefault(); vscode && vscode.postMessage({ type: 'openExternal', url: 'https://verify.neuramance.com/go/pass' }); });
   render();
 })();
 </script>
