@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXED_DATE_TIME = (2026, 12, 28, 0, 0, 0)
+EXPECTED_WASM_SHA256 = "40fc83a5c59f49022e3c5d02b62599dd71bda706f028f192b6373d5cae523d80"
 
 PACKAGE_FILES = (
     "package.json",
@@ -18,7 +19,9 @@ PACKAGE_FILES = (
     "src/extension.js",
     "src/parquet_parser.js",
     "src/tabular_parsers.js",
+    "src/wasm_kernel.js",
     "src/webview_html.js",
+    "wasm/table_audit_kernel.wasm",
 )
 
 
@@ -73,6 +76,7 @@ def build_content_types_xml() -> bytes:
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n'
         '  <Default Extension=".json" ContentType="application/json"/>\n'
         '  <Default Extension=".js" ContentType="application/javascript"/>\n'
+        '  <Default Extension=".wasm" ContentType="application/wasm"/>\n'
         '  <Default Extension=".md" ContentType="text/markdown"/>\n'
         '  <Default Extension=".png" ContentType="image/png"/>\n'
         '  <Default Extension=".vsixmanifest" ContentType="text/xml"/>\n'
@@ -147,6 +151,11 @@ def main() -> None:
     if pkg.get("dependencies") or pkg.get("devDependencies"):
         raise SystemExit("Expected zero npm dependencies in package.json")
 
+    wasm_path = ROOT / "wasm" / "table_audit_kernel.wasm"
+    wasm_sha = hashlib.sha256(wasm_path.read_bytes()).hexdigest()
+    if wasm_sha != EXPECTED_WASM_SHA256:
+        raise SystemExit(f"Wasm64 SHA-256 mismatch: {wasm_sha} != {EXPECTED_WASM_SHA256}")
+
     write_icon_png(ROOT / "icon.png")
 
     entries = [
@@ -169,6 +178,7 @@ def main() -> None:
         "vsix_path": str(out_path),
         "bytes": out_path.stat().st_size,
         "sha256": digest,
+        "wasm_sha256": wasm_sha,
         "entry_count": len(entries),
         "entries": [name for name, _ in entries]
     }, indent=2))

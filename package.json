@@ -1,7 +1,7 @@
 {
   "name": "neuramance-table-viewer",
   "displayName": "Zero-Login Parquet, CSV, TSV, JSONL & XLSX Table Viewer",
-  "description": "Instant, zero-login, zero-nag local viewer for Apache Parquet, CSV, TSV, JSONL, and XLSX files in VS Code & Cursor — with column stats, instant filter expressions, schema inspection, and 1-click CSV/JSONL/Markdown export.",
+  "description": "Instant, zero-login, zero-nag local viewer for Apache Parquet, CSV, TSV, JSONL, and XLSX files in VS Code & Cursor — with a mathematically air-gapped 0-import Idris2/LLVM Wasm64 PII/secret, schema-invariant & exact-cent financial balance auditor, column stats, instant filter expressions, and 1-click exports.",
   "version": "1.0.0",
   "publisher": "neuramance",
   "license": "MIT",
@@ -33,7 +33,9 @@
     "table-viewer",
     "data-viewer",
     "offline",
-    "zero-login"
+    "zero-login",
+    "wasm64",
+    "pii-audit"
   ],
   "activationEvents": [
     "onCustomEditor:neuramanceTableViewer.grid",

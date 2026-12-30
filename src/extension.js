@@ -14,6 +14,7 @@ const {
   profileColumns,
 } = require('./tabular_parsers');
 const { buildWebviewHtml } = require('./webview_html');
+const { auditTable } = require('./wasm_kernel');
 
 const ALLOWED_EXTERNAL_URLS = new Set([
   'https://verify.neuramance.com/#pricing',
@@ -35,11 +36,13 @@ function loadTableFile(filePath, maxRows = 5000) {
   } else {
     table = parseDelimited(buf.toString('utf-8'), maxRows, null);
   }
+  const stats = profileColumns(table.columns, table.rows);
   return {
     ...table,
     fileName: path.basename(filePath),
     fileBytes: buf.length,
-    stats: profileColumns(table.columns, table.rows),
+    stats,
+    audit: auditTable(table.columns, table.rows),
   };
 }
 

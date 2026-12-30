@@ -16,6 +16,7 @@ Fast, 100% local tabular data viewer for **VS Code, Cursor, Windsurf, and VSCodi
 - **Column Profiling:** Instant per-column non-null count, null %, distinct count, inferred type, and numeric min/max/mean.
 - **1-Click Export:** Export filtered views directly to CSV, JSONL, or GitHub-flavored Markdown tables.
 - **Strict Security:** Zero network calls on file open, strict Webview Content Security Policy (`default-src 'none'`), and zero `innerHTML` template injection.
+- **Air-Gapped 0-Import Wasm64 Table Audit Kernel:** Bundles a `%default total` QTT `0`-erased Idris 2 / LLVM Wasm64 kernel (`wasm/table_audit_kernel.wasm`, `0` host imports) verifying PII/secret-key hygiene (SSN, EIN, Luhn-validated cards, AWS/Bearer/JWT keys), exact cross-multiplied null-density & schema-type invariants, and exact-cent integer financial column balance (`Debit = Credit` & `Assets = Liabilities + Equity`) directly inside the `Audit (Wasm64)` tab.
 
 ## Optional Compliance & Bulk Data Verification
 Need deterministic compliance verification (GAAP, HHS OIG LEIE, OFAC/BIS CSV roster screening, or ADA Title II PDF/UA)? Visit **[verify.neuramance.com](https://verify.neuramance.com/#pricing)** or unlock the optional **[$19 Instant Pass](https://buy.stripe.com/fZueVcgVJ0R78ms6SIeUU0h)**.

@@ -11,10 +11,18 @@ import zlib from 'node:zlib';
 import extensionMod from '../src/extension.js';
 import parquetMod from '../src/parquet_parser.js';
 import tabularMod from '../src/tabular_parsers.js';
+import wasmMod from '../src/wasm_kernel.js';
 import webviewMod from '../src/webview_html.js';
 
 const { loadTableFile, ALLOWED_EXTERNAL_URLS } = extensionMod;
 const { parseParquetBuffer } = parquetMod;
+const {
+  DEFAULT_WASM_PATH,
+  TableAuditWasmKernel,
+  auditTable,
+  parseExactCents,
+  passesLuhn,
+} = wasmMod;
 const {
   detectDelimiter,
   parseDelimited,
@@ -421,10 +429,13 @@ test('builds strict-CSP XSS-safe webview HTML and loads all file formats end-to-
     assert.equal(loadedPq.format, 'parquet');
     assert.equal(loadedPq.rows.length, 3);
     assert.equal(loadedPq.stats.length, 3);
+    assert.equal(loadedPq.audit.quality.verdict, 'PASS');
+    assert.equal(loadedPq.audit.wasmKernel.importCount, 0);
 
     const loadedXlsx = loadTableFile(xlsxPath, 500);
     assert.equal(loadedXlsx.format, 'xlsx');
     assert.equal(loadedXlsx.rows[0][0], 'Acme & Co');
+    assert.equal(loadedXlsx.audit.quality.verdict, 'PASS');
 
     const html = buildWebviewHtml('<script>alert(1)</script>.csv', {
       format: 'csv',
@@ -432,10 +443,12 @@ test('builds strict-CSP XSS-safe webview HTML and loads all file formats end-to-
       rows: [['</script><img src=x onerror=alert(1)>']],
       totalRows: 1,
       stats: [],
+      audit: loadedPq.audit,
       meta: {},
     });
     assert.match(html, /Content-Security-Policy" content="default-src 'none'; style-src 'nonce-[0-9a-f]{32}'; script-src 'nonce-[0-9a-f]{32}';"/);
     assert.ok(!html.includes('innerHTML'));
+    assert.ok(html.includes('tabAudit'));
     assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;.csv'));
     assert.ok(!html.includes('</script><img'));
     assert.ok(ALLOWED_EXTERNAL_URLS.has('https://verify.neuramance.com/#pricing'));
@@ -459,10 +472,12 @@ test('packages deterministic byte-identical OPC .vsix with zero deps and zero co
     env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
   }));
   assert.equal(run1.sha256, run2.sha256);
-  assert.equal(run1.entry_count, 11);
+  assert.equal(run1.entry_count, 13);
   assert.ok(run1.entries.includes('[Content_Types].xml'));
   assert.ok(run1.entries.includes('extension.vsixmanifest'));
   assert.ok(run1.entries.includes('extension/src/parquet_parser.js'));
+  assert.ok(run1.entries.includes('extension/src/wasm_kernel.js'));
+  assert.ok(run1.entries.includes('extension/wasm/table_audit_kernel.wasm'));
   assert.ok(!run1.entries.some((e) => e.includes('test/') || e.includes('scripts/')));
 
   const vsixBuf = fs.readFileSync(run1.vsix_path);
@@ -478,4 +493,92 @@ test('packages deterministic byte-identical OPC .vsix with zero deps and zero co
     assert.ok(!/^\s*\/\//m.test(src), `Unexpected line comment in ${file}`);
     assert.ok(!src.includes(blockMarker), `Unexpected block comment in ${file}`);
   }
+});
+
+test('Wasm64 TableAuditKernel has 0 imports, idris2ts section, <= 32 KiB, and 0 memory growth across 10,000 calls', () => {
+  const kernel = new TableAuditWasmKernel(DEFAULT_WASM_PATH);
+  assert.equal(kernel.importCount, 0);
+  assert.ok(kernel.idrcSectionBytes > 0);
+  assert.ok(kernel.sizeBytes <= 32768, `Expected <= 32768 B, got ${kernel.sizeBytes}`);
+
+  const pagesBefore = kernel.memoryPages();
+  for (let i = 0; i < 10000; i += 1) {
+    const q = kernel.auditTableQuality({
+      totalRows: 100,
+      totalCols: 4,
+      nullCells: 10,
+      maxNullBps: 2000,
+      typeMismatchCells: 0,
+      ssnHits: 0,
+      einHits: 0,
+      ccLuhnHits: 0,
+      secretKeyHits: 0,
+      maxPiiFindings: 0,
+    });
+    assert.equal(q.verdict, 'PASS');
+    assert.equal(q.proof_erased, true);
+    assert.equal(q.totality, 'total');
+  }
+  const pagesAfter = kernel.memoryPages();
+  assert.equal(pagesAfter, pagesBefore, `Memory grew from ${pagesBefore} to ${pagesAfter} pages`);
+});
+
+test('detects PII (SSN, EIN, Luhn card), secret keys, schema type mismatches, and exact-cent financial balance', () => {
+  assert.equal(passesLuhn('4111-1111-1111-1111'), true);
+  assert.equal(passesLuhn('4111-1111-1111-1112'), false);
+  assert.equal(parseExactCents('$1,234.56'), 123456n);
+  assert.equal(parseExactCents('(42.10)'), -4210n);
+
+  const piiAudit = auditTable(
+    ['name', 'tax_id', 'ein', 'card'],
+    [['Alice', '123-45-6789', '12-3456789', '4111-1111-1111-1111']]
+  );
+  assert.equal(piiAudit.quality.verdict, 'FAIL');
+  assert.equal(piiAudit.quality.code, 'PII_LIMIT_EXCEEDED');
+  assert.equal(piiAudit.counts.ssnHits, 1);
+  assert.equal(piiAudit.counts.einHits, 1);
+  assert.equal(piiAudit.counts.ccLuhnHits, 1);
+
+  const fakeAwsKey = 'AKIA' + 'IOSFODNN7EXAMPLE';
+  const secretAudit = auditTable(['env', 'val'], [['prod', fakeAwsKey]]);
+  assert.equal(secretAudit.quality.verdict, 'FAIL');
+  assert.equal(secretAudit.quality.code, 'SECRET_KEY_LEAK_DETECTED');
+  assert.equal(secretAudit.counts.secretKeyHits, 1);
+
+  const mismatchAudit = auditTable(
+    ['id', 'score'],
+    [['1', '10'], ['2', '20'], ['3', '30'], ['4', 'not_a_number']]
+  );
+  assert.equal(mismatchAudit.quality.verdict, 'WARN');
+  assert.equal(mismatchAudit.quality.code, 'SCHEMA_TYPE_MISMATCH');
+  assert.equal(mismatchAudit.counts.typeMismatchCells, 1);
+
+  const balancedLedger = auditTable(
+    ['account', 'debit', 'credit', 'assets', 'liabilities', 'equity'],
+    [
+      ['Cash', '0.10', '0.00', '100.10', '40.00', '60.10'],
+      ['AR', '0.20', '0.30', '200.20', '100.20', '100.00'],
+    ]
+  );
+  assert.equal(balancedLedger.quality.verdict, 'PASS');
+  assert.equal(balancedLedger.balance.status, 'VERIFIED_BALANCED');
+  assert.equal(balancedLedger.balance.balanced, true);
+  assert.equal(balancedLedger.balance.dc_diff_cents, 0);
+  assert.equal(balancedLedger.balance.bs_diff_cents, 0);
+
+  const unbalancedLedger = auditTable(
+    ['account', 'debit', 'credit', 'assets', 'liabilities', 'equity'],
+    [['Cash', '100.01', '100.00', '500.00', '200.00', '300.00']]
+  );
+  assert.equal(unbalancedLedger.balance.status, 'DEBIT_CREDIT_IMBALANCE');
+  assert.equal(unbalancedLedger.balance.balanced, false);
+  assert.equal(unbalancedLedger.balance.dc_diff_cents, 1);
+
+  const unbalancedBs = auditTable(
+    ['assets', 'liabilities', 'equity'],
+    [['500.00', '200.00', '299.00']]
+  );
+  assert.equal(unbalancedBs.balance.status, 'BALANCE_SHEET_IMBALANCE');
+  assert.equal(unbalancedBs.balance.balanced, false);
+  assert.equal(unbalancedBs.balance.bs_diff_cents, 100);
 });

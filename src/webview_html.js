@@ -54,6 +54,7 @@ function buildWebviewHtml(fileName, payload) {
 <body>
   <div class="bar">
     <span class="badge" id="fmtBadge"></span>
+    <span class="badge" id="auditBadge"></span>
     <span id="rowMeta"></span>
     <input id="filterInput" type="text" placeholder='Filter: text or col > 100 or status == "paid"' />
     <button class="sec" id="prevBtn">Prev</button>
@@ -66,6 +67,7 @@ function buildWebviewHtml(fileName, payload) {
   <div class="tabs">
     <button class="sec" id="tabData">Data Grid</button>
     <button class="sec" id="tabStats">Column Stats</button>
+    <button class="sec" id="tabAudit">Audit (Wasm64)</button>
     <button class="sec" id="tabSchema">Schema &amp; Metadata</button>
   </div>
   <div id="notesBox"></div>
@@ -87,12 +89,21 @@ function buildWebviewHtml(fileName, payload) {
 
   const stage = document.getElementById('stage');
   const fmtBadge = document.getElementById('fmtBadge');
+  const auditBadge = document.getElementById('auditBadge');
   const rowMeta = document.getElementById('rowMeta');
   const pageMeta = document.getElementById('pageMeta');
   const filterInput = document.getElementById('filterInput');
   const notesBox = document.getElementById('notesBox');
 
   fmtBadge.textContent = String(DATA.format || 'table').toUpperCase();
+  if (DATA.audit && DATA.audit.quality) {
+    const q = DATA.audit.quality;
+    const b = DATA.audit.balance;
+    const balTxt = b && b.applicable ? (b.balanced ? ' · BALANCED' : ' · IMBALANCE') : '';
+    auditBadge.textContent = 'Wasm64: ' + q.verdict + balTxt + ' · 0 imports';
+  } else {
+    auditBadge.textContent = 'Wasm64: READY';
+  }
   if (DATA.meta && Array.isArray(DATA.meta.notes) && DATA.meta.notes.length) {
     for (const n of DATA.meta.notes) {
       const div = document.createElement('div');
@@ -193,6 +204,22 @@ function buildWebviewHtml(fileName, payload) {
     } else if (activeTab === 'stats') {
       const rows = (DATA.stats || []).map((s) => [s.name, s.inferredType, s.nonNull, s.nulls, s.distinct, s.min ?? '', s.max ?? '', s.mean ?? '']);
       renderTable(['Column', 'Type', 'Non-Null', 'Nulls', 'Distinct', 'Min', 'Max', 'Mean'], rows, false);
+    } else if (activeTab === 'audit') {
+      const a = DATA.audit || {};
+      const q = a.quality || {};
+      const b = a.balance || {};
+      const c = a.counts || {};
+      const k = a.wasmKernel || {};
+      const rows = [
+        ['Quality Verdict', q.verdict || 'N/A', q.code || '', q.reason || ''],
+        ['Null Density', String(a.nullBps ?? 0) + ' bps', String(c.nullCells ?? 0) + ' null cells', 'Exact cross-multiplied Idris2 invariant'],
+        ['Schema Type Mismatches', String(c.typeMismatchCells ?? 0), 'Typed columns', 'Majority number/boolean consistency'],
+        ['PII Findings', String(q.pii_total ?? 0), 'SSN=' + (c.ssnHits ?? 0) + ' EIN=' + (c.einHits ?? 0) + ' LuhnCC=' + (c.ccLuhnHits ?? 0), 'Air-gapped local scanner'],
+        ['Secret Key Leaks', String(c.secretKeyHits ?? 0), 'AWS/Bearer/JWT/API keys', 'Zero network calls'],
+        ['Financial Balance', b.status || 'NOT_APPLICABLE', 'DC diff=' + (b.dc_diff_cents ?? 0) + 'c · BS diff=' + (b.bs_diff_cents ?? 0) + 'c', b.reason || 'Exact-cent Int64 accounting'],
+        ['Wasm64 Kernel', '0 imports · ' + String(k.sizeBytes ?? 0) + ' B', String(k.sha256 || '').slice(0, 16), 'QTT 0-erased %default total Idris2']
+      ];
+      renderTable(['Check', 'Status', 'Metrics', 'Detail'], rows, false);
     } else {
       const pre = document.createElement('pre');
       pre.style.padding = '10px';
@@ -206,6 +233,7 @@ function buildWebviewHtml(fileName, payload) {
   document.getElementById('nextBtn').addEventListener('click', () => { if ((page + 1) * pageSize < filtered.length) { page += 1; render(); } });
   document.getElementById('tabData').addEventListener('click', () => { activeTab = 'data'; render(); });
   document.getElementById('tabStats').addEventListener('click', () => { activeTab = 'stats'; render(); });
+  document.getElementById('tabAudit').addEventListener('click', () => { activeTab = 'audit'; render(); });
   document.getElementById('tabSchema').addEventListener('click', () => { activeTab = 'schema'; render(); });
   document.getElementById('exportCsvBtn').addEventListener('click', () => vscode && vscode.postMessage({ type: 'export', format: 'csv', filter: filterInput.value }));
   document.getElementById('exportJsonlBtn').addEventListener('click', () => vscode && vscode.postMessage({ type: 'export', format: 'jsonl', filter: filterInput.value }));
