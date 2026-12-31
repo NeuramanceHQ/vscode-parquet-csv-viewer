@@ -2,7 +2,7 @@
   "name": "neuramance-table-viewer",
   "displayName": "Zero-Login Parquet, CSV, TSV, JSONL & XLSX Table Viewer",
   "description": "Instant, zero-login, zero-nag local viewer for Apache Parquet, CSV, TSV, JSONL, and XLSX files in VS Code & Cursor — with a mathematically air-gapped 0-import Idris2/LLVM Wasm64 PII/secret, schema-invariant & exact-cent financial balance auditor, plus Pro large-file SQL transform, PII redaction, and multi-table diff export.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "publisher": "neuramance",
   "license": "MIT",
   "icon": "icon.png",
